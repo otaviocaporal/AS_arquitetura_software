@@ -76,6 +76,22 @@ namespace InfiniteRunner.Obstacle
         [Range(0f, 1f)]
         [SerializeField] private float doubleLaneChance = 0.5f;
 
+        [Header("3D Models (Prefabs)")]
+        [Tooltip("Prefab do obstáculo terrestre (Ground)")]
+        [SerializeField] private GameObject groundPrefab;
+        [Tooltip("Ajuste fino da posição do modelo 3D do Ground")]
+        [SerializeField] private Vector3 groundVisualOffset = new Vector3(0f, 1.3f, 0f);
+
+        [Tooltip("Prefab do obstáculo suspenso (Tall)")]
+        [SerializeField] private GameObject tallPrefab;
+        [Tooltip("Ajuste fino da posição do modelo 3D do Tall")]
+        [SerializeField] private Vector3 tallVisualOffset = new Vector3(0f, -1.1f, 0f); // Restaura a posição que o usuário gostou
+
+        [Tooltip("Prefab do obstáculo de parede (Wall)")]
+        [SerializeField] private GameObject wallPrefab;
+        [Tooltip("Ajuste fino da posição do modelo 3D do Wall")]
+        [SerializeField] private Vector3 wallVisualOffset = new Vector3(0f, -0.5f, 0f); // Abaixa a parede (metade de wallHeight 5.0)
+
         [Header("Texture Assets")]
         [Tooltip("Material com textura para o obstáculo terrestre (Construction Barricad). Se nulo, usa cor sólida preta.")]
         [SerializeField] private Material groundMaterialAsset;
@@ -287,18 +303,20 @@ namespace InfiniteRunner.Obstacle
         /// </summary>
         private void SpawnGroundObstacle(float xPos)
         {
-            // Y = metade da altura do cubo (assenta no chão)
+            // Y = metade da altura da hitbox (assenta no chão)
             float yPos = obstacleSize.y / 2f;
             Vector3 spawnPos = new Vector3(xPos, yPos, spawnDistance);
 
             // Usa asset de textura se disponível, senão usa fallback de cor sólida
             Material mat = (groundMaterialAsset != null) ? groundMaterialAsset : groundObstacleMaterial;
 
-            GameObject obstacle = CreateObstacleCube(
+            GameObject obstacle = CreateObstacle(
                 "Obstacle_Ground",
                 spawnPos,
                 obstacleSize,
-                mat
+                mat,
+                groundPrefab,
+                groundVisualOffset
             );
 
             spawnedObstacles.Add(obstacle);
@@ -313,18 +331,20 @@ namespace InfiniteRunner.Obstacle
         /// </summary>
         private void SpawnTallObstacle(float xPos)
         {
-            // Y = vão + metade da altura do cubo → a face inferior fica exatamente em tallGapHeight
+            // Y = vão + metade da altura da hitbox → a face inferior fica exatamente em tallGapHeight
             float yPos = tallGapHeight + tallObstacleSize.y / 2f;
             Vector3 spawnPos = new Vector3(xPos, yPos, spawnDistance);
 
             // Usa asset de textura se disponível, senão usa fallback de cor sólida
             Material mat = (tallMaterialAsset != null) ? tallMaterialAsset : tallObstacleMaterial;
 
-            GameObject obstacle = CreateObstacleCube(
+            GameObject obstacle = CreateObstacle(
                 "Obstacle_Tall",
                 spawnPos,
                 tallObstacleSize,
-                mat
+                mat,
+                tallPrefab,
+                tallVisualOffset
             );
 
             spawnedObstacles.Add(obstacle);
@@ -350,44 +370,70 @@ namespace InfiniteRunner.Obstacle
             // Usa asset de textura se disponível, senão usa fallback de cor sólida
             Material mat = (wallMaterialAsset != null) ? wallMaterialAsset : wallObstacleMaterial;
 
-            GameObject obstacle = CreateObstacleCube(
+            GameObject obstacle = CreateObstacle(
                 "Obstacle_Wall",
                 spawnPos,
                 wallSize,
-                mat
+                mat,
+                wallPrefab,
+                wallVisualOffset
             );
 
             spawnedObstacles.Add(obstacle);
         }
 
         /// <summary>
-        /// Método auxiliar que cria o cubo primitivo, aplica material,
-        /// configura o trigger e adiciona o ObstacleController.
+        /// Método auxiliar que cria o Root object, instancia o modelo 3D (ou cubo fallback),
+        /// configura o BoxCollider e adiciona o ObstacleController.
         /// </summary>
-        private GameObject CreateObstacleCube(string objName, Vector3 position, Vector3 size, Material mat)
+        private GameObject CreateObstacle(string objName, Vector3 position, Vector3 size, Material mat, GameObject prefab, Vector3 visualOffset)
         {
-            GameObject obstacle = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            obstacle.name = objName;
-            obstacle.tag  = "Obstacle";
-            obstacle.transform.position   = position;
-            obstacle.transform.localScale = size;
+            // 1. Cria o objeto raiz (lógica e colisão)
+            GameObject obstacleRoot = new GameObject(objName);
+            obstacleRoot.tag = "Obstacle";
+            obstacleRoot.transform.position = position;
 
-            // Aplica o material
-            Renderer rend = obstacle.GetComponent<Renderer>();
-            if (rend != null && mat != null)
+            // 2. Cria o objeto visual
+            if (prefab != null)
             {
-                rend.material = mat;
+                // Instancia o modelo FBX como filho
+                GameObject visual = Instantiate(prefab, obstacleRoot.transform);
+                // Aplica o offset visual específico para alinhar o modelo corretamente na hitbox
+                visual.transform.localPosition = visualOffset;
+
+                // Aplica o material a todos os renderers do modelo
+                if (mat != null)
+                {
+                    Renderer[] renderers = visual.GetComponentsInChildren<Renderer>();
+                    foreach (Renderer r in renderers)
+                    {
+                        r.material = mat;
+                    }
+                }
+            }
+            else
+            {
+                // Fallback: cubo primitivo
+                GameObject visual = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                Destroy(visual.GetComponent<BoxCollider>()); // Remove o collider extra
+                visual.transform.SetParent(obstacleRoot.transform);
+                visual.transform.localPosition = Vector3.zero;
+                visual.transform.localScale = size;
+                
+                if (mat != null)
+                {
+                    Renderer rend = visual.GetComponent<Renderer>();
+                    if (rend != null) rend.material = mat;
+                }
             }
 
-            // Trigger – não empurra o jogador fisicamente
-            BoxCollider col = obstacle.GetComponent<BoxCollider>();
-            if (col != null)
-            {
-                col.isTrigger = true;
-            }
+            // 3. Configura o Trigger e Hitbox na raiz
+            BoxCollider col = obstacleRoot.AddComponent<BoxCollider>();
+            col.isTrigger = true;
+            col.size = size; // Define o tamanho exato da hitbox independente do visual
 
-            // Script de movimento e detecção de colisão
-            ObstacleController controller = obstacle.AddComponent<ObstacleController>();
+            // 4. Script de movimento e detecção de colisão
+            ObstacleController controller = obstacleRoot.AddComponent<ObstacleController>();
             float speed = obstacleSpeed;
             if (DifficultyManager.Instance != null)
             {
@@ -395,7 +441,7 @@ namespace InfiniteRunner.Obstacle
             }
             controller.moveSpeed = speed;
 
-            return obstacle;
+            return obstacleRoot;
         }
 
         /// <summary>

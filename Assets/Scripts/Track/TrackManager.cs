@@ -12,6 +12,24 @@ namespace InfiniteRunner.Track
         [Tooltip("Prefab of a single track segment (white track).")]
         [SerializeField] private GameObject segmentPrefab;
 
+        [Header("3D Model (FBX) Options")]
+        [Tooltip("Optional: Prefab do modelo 3D da pista (FBX) para substituir o segmentPrefab antigo.")]
+        [SerializeField] private GameObject trackModelPrefab;
+        
+        [Tooltip("Material para aplicar ao modelo 3D da pista.")]
+        [SerializeField] private Material trackMaterial;
+        
+        [Tooltip("Ajuste da posição (offset) do modelo 3D da pista.")]
+        [SerializeField] private Vector3 trackVisualOffset = Vector3.zero;
+        
+        [Tooltip("Rotação de correção do modelo 3D da pista (Euler angles). Use Y=90 ou X=-90 para corrigir orientação do FBX.")]
+        [SerializeField] private Vector3 trackVisualRotation = new Vector3(-90f, 0f, 0f);
+        
+        [Tooltip("Escala do modelo 3D da pista. Ajuste para cobrir o comprimento do segmentLength.")]
+        [SerializeField] private Vector3 trackVisualScale = Vector3.one;
+
+        [Header("Movement Settings")]
+
         [Tooltip("Speed at which the track moves towards the player.")]
         [SerializeField] private float trackSpeed = 15.0f;
 
@@ -58,9 +76,9 @@ namespace InfiniteRunner.Track
         /// </summary>
         private void InitializePool()
         {
-            if (segmentPrefab == null)
+            if (segmentPrefab == null && trackModelPrefab == null)
             {
-                Debug.LogError("TrackManager: Segment Prefab is not assigned!");
+                Debug.LogError("TrackManager: Nem o Segment Prefab nem o Track Model Prefab foram configurados!");
                 return;
             }
 
@@ -68,7 +86,36 @@ namespace InfiniteRunner.Track
             {
                 // Calculate position along the Z axis (start from i - 1 to place one segment behind the player)
                 Vector3 spawnPosition = new Vector3(0, 0, (i - 1) * segmentLength);
-                GameObject segmentInstance = Instantiate(segmentPrefab, spawnPosition, Quaternion.identity, transform);
+                GameObject segmentInstance;
+
+                if (trackModelPrefab != null)
+                {
+                    // Usa a nova arquitetura de modelo 3D (Root + Visual)
+                    segmentInstance = new GameObject("TrackSegment_3D_" + i);
+                    segmentInstance.transform.position = spawnPosition;
+                    segmentInstance.transform.SetParent(transform);
+
+                    // Instancia o modelo 3D como filho
+                    GameObject visual = Instantiate(trackModelPrefab, segmentInstance.transform);
+                    visual.transform.localPosition = trackVisualOffset;
+                    visual.transform.localRotation = Quaternion.Euler(trackVisualRotation);
+                    visual.transform.localScale = trackVisualScale;
+
+                    // Aplica o material se fornecido
+                    if (trackMaterial != null)
+                    {
+                        Renderer[] renderers = visual.GetComponentsInChildren<Renderer>();
+                        foreach (Renderer r in renderers)
+                        {
+                            r.material = trackMaterial;
+                        }
+                    }
+                }
+                else
+                {
+                    // Fallback: Usa o prefab de cubos antigo
+                    segmentInstance = Instantiate(segmentPrefab, spawnPosition, Quaternion.identity, transform);
+                }
                 
                 activeSegments.Add(segmentInstance);
                 initialPositions.Add(spawnPosition);

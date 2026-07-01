@@ -26,7 +26,7 @@ RenderSettings:
   m_AmbientIntensity: 1
   m_AmbientMode: 0
   m_SubtractiveShadowColor: {r: 0.42, g: 0.478, b: 0.627, a: 1}
-  m_SkyboxMaterial: {fileID: 10304, guid: 0000000000000000f000000000000000, type: 0}
+  m_SkyboxMaterial: {fileID: 2100000, guid: 78935197443196948ba8c55906b4fe6b, type: 2}
   m_HaloStrength: 0.5
   m_FlareStrength: 1
   m_FlareFadeSpeed: 3
@@ -388,6 +388,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   segmentPrefab: {fileID: 650902950380433350, guid: 7c4656fa4fc917b4688f784216c19cc2, type: 3}
+  trackModelPrefab: {fileID: 0}
+  trackMaterial: {fileID: 0}
+  trackVisualOffset: {x: 0, y: 0, z: 0}
+  trackVisualRotation: {x: -90, y: 0, z: 0}
+  trackVisualScale: {x: 1, y: 1, z: 5}
   trackSpeed: 15
   segmentLength: 30
   segmentCount: 5
@@ -399,13 +404,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 473703164}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0.7071068, y: 0, z: 0, w: 0.7071068}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: -90, y: 0, z: 0}
 --- !u!1 &712307855
 GameObject:
   m_ObjectHideFlags: 0
@@ -1358,11 +1363,23 @@ MonoBehaviour:
   spawnDistance: 40
   obstacleSpeed: 15
   obstacleSize: {x: 1.5, y: 1.5, z: 1.5}
+  tallObstacleSize: {x: 1.5, y: 2, z: 1.5}
   tallGapHeight: 1
   tallObstacleChance: 0.35
   wallHeight: 5
   wallObstacleChance: 0.25
   laneDistance: 3
+  doubleLaneSpeedThreshold: 22.5
+  doubleLaneChance: 0.5
+  groundPrefab: {fileID: 919132149155446097, guid: abbfadc8a6a9d924f92a2e108890cc7b, type: 3}
+  groundVisualOffset: {x: 0, y: 0.3, z: 0}
+  tallPrefab: {fileID: 919132149155446097, guid: 0cb5152fa0a0f7c418ee38470a6c6d82, type: 3}
+  tallVisualOffset: {x: 0, y: -1.1, z: 0}
+  wallPrefab: {fileID: 919132149155446097, guid: 3d54dc0775b1e6e43897876a24c667a1, type: 3}
+  wallVisualOffset: {x: 0, y: -0.5, z: 0}
+  groundMaterialAsset: {fileID: 2100000, guid: b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7, type: 2}
+  tallMaterialAsset: {fileID: 2100000, guid: c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8, type: 2}
+  wallMaterialAsset: {fileID: 2100000, guid: a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6, type: 2}
 --- !u!4 &1625511628
 Transform:
   m_ObjectHideFlags: 0
